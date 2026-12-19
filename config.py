@@ -7,5 +7,5 @@ COLLECTION_NAME = "speclab"
 EMBEDDING_MODEL = "gemini-embedding-001"
 MODELOS = ["gemini-flash-latest", "gemini-pro-latest"]
 TEMPERATURE = 0.2
-SEARCH_K = 3
-BATCH_SIZE = 16
+SEARCH_K = 3 #Cuantas fichas recupera el rag
+BATCH_SIZE = 16 # Lo usa el indexador para enviar los embeddings en grupos de 16 y no las 26 fichas de golpe

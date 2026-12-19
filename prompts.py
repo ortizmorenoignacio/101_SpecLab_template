@@ -38,6 +38,19 @@ PRD_PROMPT = ChatPromptTemplate.from_messages([
     ("human", "Genera el PRD con la información acordada."),
 ])
 
+#TILDES
+# PRD_PROMPT = ChatPromptTemplate.from_messages([
+#     ("system", "Genera un PRD breve y coherente a partir de la conversación. Escribe en español "
+#      "de España con ortografía correcta, incluidas tildes y eñes. Devuelve únicamente "
+#      "datos que cumplan el esquema indicado. Usa exactamente los cuatro bloques previstos: "
+#      "introducción, objetivos, casos de uso e historias de usuario. No inventes requisitos: "
+#      "las incertidumbres deben ser prudentes. Genera identificadores consecutivos CU-01, "
+#      "CU-02 y HU-01, HU-02. Cada historia debe seguir la fórmula «Como ..., quiero ..., "
+#      "para ...» y tener criterios de aceptación verificables."),
+#     MessagesPlaceholder("historial"),
+#     ("human", "Genera el PRD con la información acordada."),
+# ])
+
 DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
     ("system", "Genera un documento técnico estructurado para el PRD proporcionado. Usa el contexto "
      "documental exclusivamente como fuente técnica. Distingue las decisiones confirmadas, "
@@ -47,3 +60,15 @@ DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
     ("human", "PRD:\n{prd}\n\nPreferencias y restricciones expresadas durante la conversación:\n"
      "{preferencias}\n\nContexto técnico recuperado:\n{contexto}"),
 ])
+
+#TILDES
+# DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
+#     ("system", "Genera un documento técnico estructurado para el PRD proporcionado. Escribe en "
+#      "español de España con ortografía correcta, incluidas tildes y eñes. Usa el contexto "
+#      "documental exclusivamente como fuente técnica. Distingue las decisiones confirmadas, "
+#      "las recomendaciones y lo pendiente. No atribuyas una afirmación al corpus si no aparece "
+#      "en los fragmentos. Si el contexto es insuficiente, indícalo en decisiones pendientes. "
+#      "Devuelve solamente datos que cumplan el esquema solicitado."),
+#     ("human", "PRD:\n{prd}\n\nPreferencias y restricciones expresadas durante la conversación:\n"
+#      "{preferencias}\n\nContexto técnico recuperado:\n{contexto}"),
+# ])
