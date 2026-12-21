@@ -372,7 +372,7 @@ with pestana_tecnico:
         st.info("Todavía no has generado el documento técnico. Primero genera el PRD, cuéntale tus "
                 "preferencias técnicas al asistente y pulsa «Generar documento técnico» en la barra lateral.")
 
-# --- Depuración: oculta por defecto; puede eliminarse sin afectar al resto de la aplicación. ---
-if st.sidebar.toggle("Mostrar estado de sesión (depuración)"):
-    with st.expander("Estado de sesión (depuración)", expanded=True):
-        st.write(dict(st.session_state))
+# # --- Depuración: oculta por defecto; puede eliminarse sin afectar al resto de la aplicación. ---
+# if st.sidebar.toggle("Mostrar estado de sesión (depuración)"):
+#     with st.expander("Estado de sesión (depuración)", expanded=True):
+#         st.write(dict(st.session_state))

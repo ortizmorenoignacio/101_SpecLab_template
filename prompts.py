@@ -26,10 +26,9 @@ CONVERSACION_TECNICA_PROMPT = ChatPromptTemplate.from_messages([
     MessagesPlaceholder("historial"),
     ("human", "{mensaje}"),
 ])
-#Añadido tildes en los documentos
+
 PRD_PROMPT = ChatPromptTemplate.from_messages([
-    ("system", "Genera un PRD breve y coherente a partir de la conversación. Escribe en español "
-     "de España con ortografía correcta, incluidas tildes y eñes. Devuelve únicamente "
+    ("system", "Genera un PRD breve y coherente a partir de la conversación. Devuelve únicamente "
      "datos que cumplan el esquema indicado. Usa exactamente los cuatro bloques previstos: "
      "introducción, objetivos, casos de uso e historias de usuario. No inventes requisitos: "
      "las incertidumbres deben ser prudentes. Genera identificadores consecutivos CU-01, "
@@ -41,8 +40,7 @@ PRD_PROMPT = ChatPromptTemplate.from_messages([
 
 
 DOCUMENTO_TECNICO_PROMPT = ChatPromptTemplate.from_messages([
-    ("system", "Genera un documento técnico estructurado para el PRD proporcionado. Escribe en "
-     "español de España con ortografía correcta, incluidas tildes y eñes. Usa el contexto "
+    ("system", "Genera un documento técnico estructurado para el PRD proporcionado. Usa el contexto "
      "documental exclusivamente como fuente técnica. Distingue las decisiones confirmadas, "
      "las recomendaciones y lo pendiente. No atribuyas una afirmación al corpus si no aparece "
      "en los fragmentos. Si el contexto es insuficiente, indícalo en decisiones pendientes. "
