@@ -24,8 +24,12 @@ MENSAJE_PRD_ACTUALIZADO = "He actualizado el PRD con lo acordado en la conversac
 MENSAJE_DOCUMENTO_GENERADO = (
     "He generado el documento técnico a partir del PRD y de la documentación del corpus. "
     "Lo tienes en la pestaña «Documento técnico». Si quieres cambiar algo, dímelo y regéneralo.")
+MENSAJE_VOLVER_A_PRODUCTO = (
+    "De acuerdo, volvemos a la definición del producto. ¿Qué quieres cambiar o añadir? "
+    "Cuando terminemos, pulsa «Regenerar PRD» para que el documento recoja los cambios.")
 # Mensajes escritos por Python (no por el modelo): no forman parte del diálogo técnico real.
-MENSAJES_AUTOMATICOS = {MENSAJE_PASO_A_TECNICA, MENSAJE_PRD_ACTUALIZADO, MENSAJE_DOCUMENTO_GENERADO}
+MENSAJES_AUTOMATICOS = {MENSAJE_PASO_A_TECNICA, MENSAJE_PRD_ACTUALIZADO, MENSAJE_DOCUMENTO_GENERADO,
+                        MENSAJE_VOLVER_A_PRODUCTO}
 
 
 def iniciar_estado() -> None:
@@ -66,6 +70,27 @@ def a_mensajes_langchain(mensajes: list[dict]) -> list[BaseMessage]:
     return convertidos
 
 
+def revisar_coherencia_prd(prd) -> list[str]:
+    """Comprueba relaciones que el esquema Pydantic no valida y devuelve los avisos encontrados."""
+    avisos = []
+    casos = [caso.identificador for caso in prd.casos_uso]
+    historias = [historia.identificador for historia in prd.historias_usuario]
+    repetidos = {i for i in casos if casos.count(i) > 1} | {i for i in historias if historias.count(i) > 1}
+    for identificador in sorted(repetidos):
+        avisos.append(f"El identificador {identificador} aparece repetido.")
+    for historia in prd.historias_usuario:
+        if historia.caso_uso_asociado not in casos:
+            avisos.append(f"{historia.identificador} apunta a {historia.caso_uso_asociado}, "
+                          "que no existe entre los casos de uso.")
+        if not historia.criterios_aceptacion:
+            avisos.append(f"{historia.identificador} no tiene criterios de aceptación.")
+    cubiertos = {historia.caso_uso_asociado for historia in prd.historias_usuario}
+    for caso in prd.casos_uso:
+        if caso.identificador not in cubiertos:
+            avisos.append(f"{caso.identificador} no tiene ninguna historia de usuario asociada.")
+    return avisos
+
+
 def generar_y_guardar_prd(llm: ChatGoogleGenerativeAI) -> None:
     """Genera el PRD y, solo si todo sale bien, actualiza el estado de sesión.
 
@@ -79,6 +104,8 @@ def generar_y_guardar_prd(llm: ChatGoogleGenerativeAI) -> None:
     prd_markdown = prd_a_markdown(prd)
     historias_csv = historias_a_csv(prd)
 
+    habia_prd = st.session_state["prd"] is not None
+
     # Hasta aquí no se ha modificado nada: todo lo anterior podía fallar sin consecuencias.
     st.session_state["prd"] = prd
     st.session_state["prd_markdown"] = prd_markdown
@@ -88,11 +115,8 @@ def generar_y_guardar_prd(llm: ChatGoogleGenerativeAI) -> None:
         # El documento técnico se generó con un PRD anterior: queda pendiente de actualizar.
         st.session_state["documento_tecnico_pendiente"] = True
 
-    if st.session_state["fase"] == "producto":
-        st.session_state["fase"] = "tecnica"
-        texto_asistente = MENSAJE_PASO_A_TECNICA
-    else:
-        texto_asistente = MENSAJE_PRD_ACTUALIZADO
+    st.session_state["fase"] = "tecnica"
+    texto_asistente = MENSAJE_PRD_ACTUALIZADO if habia_prd else MENSAJE_PASO_A_TECNICA
     st.session_state["mensajes"].append(
         {"rol": "assistant", "contenido": texto_asistente, "fase": st.session_state["fase"]})
 
@@ -191,12 +215,26 @@ pulsado_prd = st.sidebar.button(etiqueta_prd, use_container_width=True)
 etiqueta_tecnico = ("Regenerar documento técnico" if st.session_state["documento_tecnico"]
                     else "Generar documento técnico")
 pulsado_tecnico = st.sidebar.button(etiqueta_tecnico, use_container_width=True)
+pulsado_corregir = False
+if st.session_state["prd"] is not None and st.session_state["fase"] == "tecnica":
+    pulsado_corregir = st.sidebar.button(
+        "Corregir el PRD", use_container_width=True,
+        help="Vuelve a la fase de producto para cambiar o añadir requisitos. "
+             "El PRD se actualiza al pulsar «Regenerar PRD».")
 
 # Se leen las dos entradas posibles (botón y caja de texto) antes de dibujar la página.
 texto = st.chat_input("Escribe tu mensaje...")
-if texto or pulsado_prd or pulsado_tecnico:
+if texto or pulsado_prd or pulsado_tecnico or pulsado_corregir:
     st.session_state["error"] = None
     st.session_state["mensaje_exito"] = None
+
+# --- Acción: volver a la definición del producto para corregir el PRD ---
+if pulsado_corregir:
+    st.session_state["fase"] = "producto"
+    st.session_state["prd_pendiente"] = True
+    st.session_state["mensajes"].append(
+        {"rol": "assistant", "contenido": MENSAJE_VOLVER_A_PRODUCTO, "fase": "producto"})
+    st.rerun()
 
 # --- Acción: generar el PRD ---
 if pulsado_prd:
@@ -280,10 +318,18 @@ with pestana_chat:
         st.session_state["mensajes"].append({"rol": "assistant", "contenido": respuesta, "fase": fase})
         if fase == "tecnica":
             st.session_state["preferencias_tecnicas"].append(texto)
+            if st.session_state["documento_tecnico"] is not None:
+                # La conversación ha avanzado desde que se generó el documento técnico.
+                st.session_state["documento_tecnico_pendiente"] = True
 
 # --- Pestaña del PRD ---
 with pestana_prd:
     if st.session_state["prd_markdown"]:
+        if st.session_state["prd_pendiente"]:
+            st.warning("Estás corrigiendo el PRD: este documento todavía no incluye los cambios. "
+                       "Cuando termines la conversación, pulsa «Regenerar PRD».")
+        for aviso in revisar_coherencia_prd(st.session_state["prd"]):
+            st.warning(f"Revisión de coherencia: {aviso}")
         st.markdown(st.session_state["prd_markdown"])
         col_md, col_csv = st.columns(2)
         # Las descargas usan los textos ya guardados: no se vuelve a llamar al modelo.
@@ -302,7 +348,8 @@ with pestana_prd:
 with pestana_tecnico:
     if st.session_state["documento_tecnico_markdown"]:
         if st.session_state["documento_tecnico_pendiente"]:
-            st.warning("El PRD ha cambiado desde que se generó este documento técnico. "
+            st.warning("Este documento técnico puede estar desactualizado: el PRD o la conversación "
+                       "técnica han cambiado desde que se generó. "
                        "Pulsa «Regenerar documento técnico» para actualizarlo.")
         st.markdown(st.session_state["documento_tecnico_markdown"])
 
@@ -325,6 +372,7 @@ with pestana_tecnico:
         st.info("Todavía no has generado el documento técnico. Primero genera el PRD, cuéntale tus "
                 "preferencias técnicas al asistente y pulsa «Generar documento técnico» en la barra lateral.")
 
-# --- Provisional: sirve para ver el estado de sesión; se retirará más adelante. ---
-with st.expander("Estado de sesión (depuración)"):
-    st.write(dict(st.session_state))
+# --- Depuración: oculta por defecto; puede eliminarse sin afectar al resto de la aplicación. ---
+if st.sidebar.toggle("Mostrar estado de sesión (depuración)"):
+    with st.expander("Estado de sesión (depuración)", expanded=True):
+        st.write(dict(st.session_state))
