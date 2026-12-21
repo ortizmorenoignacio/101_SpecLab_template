@@ -119,7 +119,7 @@ Para provocar el error de salida inválida de forma reproducible, añade tempora
 
 ## 9. Solución de problemas
 
-- **`429 RESOURCE_EXHAUSTED`:** se ha superado la cuota por minuto del plan gratuito. El indexador espera y reintenta solo; en la app, espera unos segundos y vuelve a pulsar. Si el mensaje habla de límite diario, hay que esperar al día siguiente o usar otra clave.
+- **`429 RESOURCE_EXHAUSTED`:** se ha superado la cuota por minuto del plan gratuito. Se procedió a aumentar el crédito.
 - **«No existe la base documental»:** ejecuta `python indexador.py` en la carpeta del proyecto.
 - **`KeyError: 'GOOGLE_API_KEY'` al probar `rag.py`:** define la variable de entorno en esa misma terminal.
 - **Aviso `langchain-community is being sunset`:** es informativo y no afecta al funcionamiento. El cartel de Unstructured se oculta con `UNSTRUCTURED_DISABLE_NOTICE=1`.
